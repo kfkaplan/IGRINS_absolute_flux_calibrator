@@ -15,6 +15,7 @@ from matplotlib.backends.backend_pdf import PdfPages  #For outputting a pdf with
 from astroquery.simbad import Simbad
 import astropy.units as u
 from astropy.coordinates import SkyCoord
+import pandas as pd
 
 
 date = sys.argv[1] #Date to process is a command line argument
@@ -33,16 +34,18 @@ telescope = 'Gemini North'
 
 
 #Check Simbad server in France is up, if not fallback to Harvard Simbad mirror, else throw an error
-try:
-	urllib.request.urlopen('https://simbad.cds.unistra.fr', timout=10)
-except:
-	print('Unable to connect to simbad.cds.unistra.fr.  Trying mirror simbad.cfa.harvard.edu')
+simbad_ok = False
+for server in ['simbad.cds.unistra.fr', 'simbad.harvard.edu']:
+	Simbad.server = server
 	try:
-		urllib.request.urlopen('https://simbad.cfa.harvard.edu')
-		print('Found simbad.cfa.harvard.edu')
-		Simbad.server = 'simbad.harvard.edu' #Update simbad server
-	except:
-		raise ConnectionError("Unable to connect to simbad.cds.unistra.fr or simbad.cfa.harvard.edu.  Check your network connection, firewall settings, or connection to the internet.")
+		if len(Simbad.query_object('vega')) > 0:
+			print('Using SIMBAD server ' + server)
+			simbad_ok = True
+			break
+	except Exception as e:
+		print('SIMBAD server ' + server + ' failed: ' + type(e).__name__)
+if not simbad_ok:
+	raise ConnectionError("Unable to query simbad.cds.unistra.fr or simbad.harvard.edu.  Check your network connection, firewall settings, or connection to the internet.")
 
 Simbad.reset_votable_fields()
 Simbad.add_votable_fields('ids')
